@@ -1,0 +1,5 @@
+/bin/
+/dist/
+/.superpowers/
+/docs/superpowers/
+coverage.out

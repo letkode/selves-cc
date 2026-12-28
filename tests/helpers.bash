@@ -7,7 +7,7 @@ setup_home() {
     mkdir -p "$HOME/bin"
     unset XDG_CONFIG_HOME SELVES_CONFIG_DIR SELVES_QUIET SELVES_SHARED SELVES_CLAUDE_BIN \
           SELVES_NO_REPAIR CLAUDE_CONFIG_DIR ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
-    export NO_COLOR=1 SHELL=/bin/bash
+    export NO_COLOR=1 SHELL=/bin/bash SELVES_LANG=en
 
     # Fake claude: records how it was launched
     cat > "$HOME/bin/claude" <<'FAKE'

@@ -1,0 +1,36 @@
+# Raw binaries (no archives), so "update" can download and copy them as is.
+# Signing of the checksums is added with "update" (phase F4).
+version: 2
+project_name: selves
+
+builds:
+  - id: selves
+    main: ./cmd/selves
+    binary: selves
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X go.letkode.cl/selves/internal/buildinfo.Version={{ .Version }}
+      - -X go.letkode.cl/selves/internal/buildinfo.Commit={{ .ShortCommit }}
+
+archives:
+  - formats: [binary]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: SHA256SUMS
+  algorithm: sha256
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"

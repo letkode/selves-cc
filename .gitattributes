@@ -1,0 +1,4 @@
+# Keep LF in the repository and in every checkout (gofmt requires it).
+* text=auto eol=lf
+# Test fixtures must keep their exact bytes (some are CRLF or carry a BOM).
+testdata/** -text

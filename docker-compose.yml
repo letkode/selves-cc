@@ -1,0 +1,24 @@
+# Development environment. Build with your user id so bind-mounted files keep their owner:
+#   DEV_UID=$(id -u) DEV_GID=$(id -g) docker compose build
+# Usage:
+#   docker compose run --rm dev make build test lint vuln
+#   docker compose run --rm dev            # interactive shell
+services:
+  dev:
+    build:
+      context: docker
+      args:
+        UID: ${DEV_UID:-1000}
+        GID: ${DEV_GID:-1000}
+    # Use the default bridge: avoids allocating a new network per project.
+    network_mode: bridge
+    working_dir: /src
+    volumes:
+      - .:/src
+      - gocache:/home/dev/.cache
+      - gomod:/home/dev/go
+    command: bash
+
+volumes:
+  gocache:
+  gomod:
