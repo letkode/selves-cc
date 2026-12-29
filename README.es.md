@@ -6,7 +6,7 @@ Perfiles de Claude Code según la carpeta: la cuenta correcta en cada proyecto, 
 
 Un archivo `.selves` en la carpeta del proyecto decide qué perfil usa `claude` ahí, como `.nvmrc` en Node. selves solo define `CLAUDE_CONFIG_DIR` para el proceso que abre: nunca reemplaza, mueve ni enlaza `~/.claude` ni `~/.claude.json`, así que varias cuentas funcionan al mismo tiempo.
 
-**Estado: aún sin versión publicada.** Hasta la primera, usa la edición en bash, [selves-lite](https://github.com/letkode/selves-cc-lite).
+También hay una edición en bash de un solo archivo, [selves-lite](https://github.com/letkode/selves-cc-lite).
 
 ## Puesta en marcha en cinco minutos
 

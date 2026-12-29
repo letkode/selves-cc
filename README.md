@@ -6,7 +6,7 @@ Folder-aware profiles for Claude Code: the right account in every project, side 
 
 A `.selves` file in a project folder decides which profile `claude` uses there, like `.nvmrc` does for Node. selves only sets `CLAUDE_CONFIG_DIR` for the process it launches: it never replaces, moves or links `~/.claude` or `~/.claude.json`, so several accounts run at the same time.
 
-**Status: no release yet.** Until the first one, use the bash edition, [selves-lite](https://github.com/letkode/selves-cc-lite).
+There is also a single-file bash edition, [selves-lite](https://github.com/letkode/selves-cc-lite).
 
 ## Five-minute setup
 
