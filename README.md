@@ -40,7 +40,7 @@ Editors start Claude Code without your shell functions, so they use `base` unles
 
 ## Documentation
 
-The [full guide](docs/en/README.md) has one page per command. Linux and macOS; Windows support is not finished.
+The [full guide](docs/en/README.md) has one page per command. Linux, macOS and Windows.
 
 ## Development
 

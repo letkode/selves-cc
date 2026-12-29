@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.letkode.cl/selves/internal/fsx"
+
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/launch"
 	"go.letkode.cl/selves/internal/msg"
@@ -77,6 +79,7 @@ func (r *report) warn(code string, args ...any) { r.add(Warn, code, "", args...)
 func Run(e Env) []Finding {
 	r := &report{env: e}
 	r.environment()
+	r.systemEnvironment()
 	r.startupFiles()
 	for _, name := range e.Store.List() {
 		r.profile(name)
@@ -155,20 +158,9 @@ func (r *report) mode(path, name, code string, want fs.FileMode) {
 	}
 }
 
-func isLink(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&fs.ModeSymlink != 0
-}
-
 func there(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
-}
-
-func sameTarget(a, b string) bool {
-	ra, errA := filepath.EvalSymlinks(a)
-	rb, errB := filepath.EvalSymlinks(b)
-	return errA == nil && errB == nil && ra == rb
 }
 
 func (r *report) profile(name string) {
@@ -181,7 +173,7 @@ func (r *report) profile(name string) {
 	r.mode(filepath.Join(dir, ".credentials.json"), name, "CREDS_PERMS", 0o600)
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
-		if p := filepath.Join(dir, e.Name()); isLink(p) && !there(p) {
+		if p := filepath.Join(dir, e.Name()); fsx.IsLink(p) && !there(p) {
 			r.warn("BROKEN_LINK", name, e.Name(), bin)
 		}
 	}
@@ -197,17 +189,20 @@ func (r *report) profile(name string) {
 		if !there(filepath.Join(s.Claude(), pa)) {
 			continue
 		}
-		if d := filepath.Join(dir, item); isLink(d) && sameTarget(d, filepath.Join(s.Claude(), item)) {
+		if d := filepath.Join(dir, item); fsx.IsLink(d) && fsx.Same(d, filepath.Join(s.Claude(), item)) {
 			r.add(Warn, "SHARED_SYNCED", "doctor.SHARED_SYNCED_DIR", name, pa, item, bin, name, item)
-		} else if isLink(filepath.Join(dir, pa)) {
+		} else if fsx.IsLink(filepath.Join(dir, pa)) {
 			r.add(Warn, "SHARED_SYNCED", "doctor.SHARED_SYNCED_ENTRY", name, pa, bin)
 		}
 	}
-	if isLink(filepath.Join(dir, "settings.json")) {
+	if fsx.IsLink(filepath.Join(dir, "settings.json")) {
 		r.warn("SHARED_SETTINGS", name)
 	}
+	for _, item := range s.Drifted(name) {
+		r.warn("COPY_DRIFT", name, item, bin)
+	}
 	plugins := filepath.Join(dir, "plugins")
-	if isLink(plugins) {
+	if fsx.IsLink(plugins) {
 		r.warn("SHARED_PLUGINS", name, bin, name)
 	} else if there(plugins) {
 		for _, h := range s.Homes() {

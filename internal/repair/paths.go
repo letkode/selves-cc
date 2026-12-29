@@ -8,6 +8,17 @@ import (
 	"strings"
 )
 
+// forms are the ways a folder appears in a JSON file: followed by a path or
+// ending a value, and on Windows with its backslashes escaped.
+func forms(dir string, sep rune) []string {
+	f := []string{dir + "/", dir + `"`}
+	if sep == '\\' {
+		esc := strings.ReplaceAll(dir, `\`, `\\`)
+		f = append(f, esc+`\\`, esc+`"`)
+	}
+	return f
+}
+
 // jsonFiles calls fn with every *.json file under root that mentions one of
 // olds as a folder ("old/…" or a value ending in it).
 func jsonFiles(root string, olds []string, fn func(path string, data []byte) error) error {
@@ -20,8 +31,10 @@ func jsonFiles(root string, olds []string, fn func(path string, data []byte) err
 			return err
 		}
 		for _, old := range olds {
-			if bytes.Contains(data, []byte(old+"/")) || bytes.Contains(data, []byte(old+`"`)) {
-				return fn(path, data)
+			for _, f := range forms(old, filepath.Separator) {
+				if bytes.Contains(data, []byte(f)) {
+					return fn(path, data)
+				}
 			}
 		}
 		return nil
@@ -45,8 +58,10 @@ func Rewrite(root string, olds []string, dst string) (int, error) {
 	err := jsonFiles(root, olds, func(path string, data []byte) error {
 		s := string(data)
 		for _, old := range olds {
-			s = strings.ReplaceAll(s, old+"/", dst+"/")
-			s = strings.ReplaceAll(s, old+`"`, dst+`"`)
+			to := forms(dst, filepath.Separator)
+			for i, f := range forms(old, filepath.Separator) {
+				s = strings.ReplaceAll(s, f, to[i])
+			}
 		}
 		info, err := os.Stat(path)
 		if err != nil {

@@ -3,7 +3,7 @@
 # init: shell integration
 
 ```bash
-selves init <bash|zsh> [--no-wrapper]
+selves init <bash|zsh|fish|powershell> [--no-wrapper]
 ```
 
 Add to `~/.bashrc` (use `zsh` in `~/.zshrc`):
@@ -13,3 +13,15 @@ Add to `~/.bashrc` (use `zsh` in `~/.zshrc`):
 ```
 
 It defines `claude` (follows the folder) and `claude-<name>` for each profile.
+
+fish, in `config.fish`:
+
+```fish
+test -x ~/.local/bin/selves; and ~/.local/bin/selves init fish | source
+```
+
+PowerShell, in `$PROFILE`:
+
+```powershell
+selves init powershell | Out-String | Invoke-Expression
+```

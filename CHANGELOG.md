@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- Windows: junctions for shared folders (copies for files without Developer Mode, with the `COPY_DRIFT` check), session detection, the `WIN_USER_ENV` check and release binaries.
+- macOS: session detection and login status from the keychain; `delete` offers to remove the profile's keychain item.
+- `list --json`, `doctor --json`, and `init` for fish and PowerShell.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added

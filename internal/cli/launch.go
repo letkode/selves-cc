@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -57,7 +56,7 @@ func (a *app) launch(name string, args []string) error {
 			a.out.Warn("%v", err)
 		}
 	}
-	if runtime.GOOS == "linux" && !quiet {
+	if !quiet {
 		if n := launch.Sessions("/proc", dir, a.store.Claude()); n > 0 {
 			a.out.Note(msg.T("launch.sessions"), n, name)
 		}

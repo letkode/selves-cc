@@ -1,6 +1,6 @@
 # Instalar
 
-Linux y macOS. Pon el binario de tu sistema en `~/.local/bin`:
+Linux y macOS ([Windows](#windows) más abajo). Pon el binario de tu sistema en `~/.local/bin`:
 
 ```bash
 os=$(uname -s | tr A-Z a-z); arch=$(uname -m); case $arch in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
@@ -20,3 +20,9 @@ cd ~/work && selves bind work
 ```
 
 Añade la línea de [init](init.md) a tu archivo de inicio y compruébalo con `selves doctor`.
+
+## Windows
+
+Descarga `selves_windows_amd64.exe` (o `arm64`) y `SHA256SUMS` de las [versiones](https://github.com/letkode/selves-cc/releases), compara `Get-FileHash` con su línea, renómbralo a `selves.exe` y ponlo en una carpeta de tu `PATH`. Luego añade la [línea de PowerShell](init.md).
+
+Las carpetas compartidas son junctions, que no requieren permisos. Un archivo compartido como `CLAUDE.md` solo se enlaza con el Modo de desarrollador; si no, se copia, y `relink` actualiza la copia. El shim no está disponible en Windows.

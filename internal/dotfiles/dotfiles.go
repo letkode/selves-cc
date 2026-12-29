@@ -8,11 +8,21 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+
+	"go.letkode.cl/selves/internal/fsx"
 
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/profile"
 )
+
+func exeSuffix() string {
+	if runtime.GOOS == "windows" {
+		return ".exe"
+	}
+	return ""
+}
 
 // Kind of a line of output.
 type Kind int
@@ -52,11 +62,6 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-func isLink(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&fs.ModeSymlink != 0
-}
-
 // copyInto copies src onto dst following links, merging folders (cp -RL).
 // A link found at the destination is replaced, never written through.
 func (e Env) copyInto(src, dst string, depth int) error {
@@ -65,7 +70,7 @@ func (e Env) copyInto(src, dst string, depth int) error {
 		e.Log(Warn, "dotfiles.skipped", src) // dangling link or a loop
 		return nil
 	}
-	if isLink(dst) {
+	if fsx.IsLink(dst) {
 		if err := os.Remove(dst); err != nil {
 			return err
 		}
@@ -126,7 +131,7 @@ func (e Env) linksIntoBase(path, item string) bool {
 	if !filepath.IsAbs(raw) {
 		raw = filepath.Join(filepath.Dir(path), raw)
 	}
-	parent, errA := filepath.EvalSymlinks(filepath.Dir(raw))
-	base, errB := filepath.EvalSymlinks(filepath.Join(e.Store.Claude(), item))
+	parent, errA := fsx.Resolve(filepath.Dir(raw))
+	base, errB := fsx.Resolve(filepath.Join(e.Store.Claude(), item))
 	return errA == nil && errB == nil && parent == base
 }
