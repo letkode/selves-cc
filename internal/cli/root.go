@@ -15,27 +15,43 @@ import (
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/msg"
 	"go.letkode.cl/selves/internal/platform"
+	"go.letkode.cl/selves/internal/profile"
 	"go.letkode.cl/selves/internal/ui"
 )
 
 // app carries the process streams and the environment. Tests replace getenv.
 type app struct {
+	stdin  io.Reader
 	stdout io.Writer
 	stderr io.Writer
 	getenv func(string) string
+	out    ui.Printer
+	store  profile.Store
 }
 
 // Execute runs the command line and returns the process exit code.
-func Execute(args []string, _ io.Reader, stdout, stderr io.Writer) int {
-	a := &app{stdout: stdout, stderr: stderr, getenv: os.Getenv}
+func Execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	a := &app{stdin: stdin, stdout: stdout, stderr: stderr, getenv: os.Getenv}
 	return a.run(args)
 }
 
 func (a *app) run(args []string) int {
 	a.initLanguage()
+	home, err := os.UserHomeDir()
+	if err != nil {
+		ui.PrintError(a.stderr, err)
+		return ui.ExitError
+	}
+	a.store = profile.Store{Home: home, Getenv: a.getenv}
+	a.out = ui.Printer{Out: a.stdout, Err: a.stderr, NoColor: a.getenv("NO_COLOR") != ""}
 	root := newRootCmd(a)
 	root.SetArgs(args)
-	err := root.Execute()
+	// "<profile> [args...]" never reaches cobra, which would read Claude's options.
+	if len(args) > 0 && !profile.Reserved(args[0]) && profile.ValidName(args[0]) && a.store.Exists(args[0]) {
+		err = a.launch(args[0], args[1:])
+	} else {
+		err = root.Execute()
+	}
 	ui.PrintError(a.stderr, err)
 	return ui.ExitCode(err)
 }
@@ -63,14 +79,16 @@ func newRootCmd(a *app) *cobra.Command {
 			if v, _ := cmd.Flags().GetBool("version"); v {
 				return a.printVersion()
 			}
-			return cmd.Help()
+			return a.status()
 		},
 	}
 	root.SetOut(a.stdout)
 	root.SetErr(a.stderr)
 	root.Flags().BoolP("version", "v", false, msg.T("version.short"))
 	localize(root)
-	root.AddCommand(newVersionCmd(a))
+	root.SetIn(a.stdin)
+	root.AddCommand(newStatusCmd(a), newCreateCmd(a), newAdoptCmd(a), newListCmd(a), newDeleteCmd(a),
+		newBindCmd(a), newUnbindCmd(a), newWhichCmd(a), newDefaultCmd(a), newRunCmd(a), newAutoCmd(a), newVersionCmd(a))
 	return root
 }
 

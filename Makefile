@@ -24,8 +24,9 @@ lint:
 vuln:
 	govulncheck ./...
 
+# FILTER narrows the suite to the tests of the phases already done.
 bats: build
-	SELVES_BIN="$(CURDIR)/bin/$(NAME)" bats --filter-tags core tests/
+	SELVES_BIN="$(CURDIR)/bin/$(NAME)" bats --filter-tags core $(if $(FILTER),--filter '$(FILTER)') tests/
 
 # Runs make targets inside the dev container: make docker T="test lint vuln"
 docker:
