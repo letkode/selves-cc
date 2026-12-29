@@ -8,3 +8,4 @@
 - Profiles and launching: `create`, `adopt`, `list`, `delete`, `bind`, `unbind`, `which`, `default`, `status`, `run`, `<name>` and `auto`, with `.claude.json` repair before starting.
 - Shared layer and diagnostics: `relink`, `unshare`, `entries`, `claim`, `repair`, `doctor` (with the new `IDE_SHIM_PATH` code for JetBrains), `init` for bash and zsh, and `shim`.
 - `migrate` from claude-switch and `dotfiles` (export, install, history backup and restore), with the same repository layout as the bash edition.
+- `setup`, `update` (signed releases) and `uninstall`; documentation in English and Spanish.

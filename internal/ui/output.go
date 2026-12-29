@@ -64,3 +64,19 @@ func Confirm(in io.Reader, out io.Writer, title string, yes bool) (bool, error) 
 	}
 	return answer, err
 }
+
+// Select asks for one of the options, given as value and label pairs. Without a
+// terminal it is a usage error.
+func Select(in io.Reader, out io.Writer, title, current string, pairs []string) (string, error) {
+	if !isTerminal(in) {
+		return "", UsageError(msg.T("ui.select_hint"), "%s", msg.T("ui.no_terminal"))
+	}
+	choice := current
+	var options []huh.Option[string]
+	for i := 0; i+1 < len(pairs); i += 2 {
+		options = append(options, huh.NewOption(pairs[i+1], pairs[i]))
+	}
+	err := huh.NewForm(huh.NewGroup(huh.NewSelect[string]().Title(title).Options(options...).Value(&choice))).
+		WithInput(in).WithOutput(out).Run()
+	return choice, err
+}

@@ -1,5 +1,4 @@
 # Raw binaries (no archives), so "update" can download and copy them as is.
-# Signing of the checksums is added with "update" (phase F4).
 version: 2
 project_name: selves
 
@@ -9,7 +8,7 @@ builds:
     binary: selves
     env:
       - CGO_ENABLED=0
-    goos: [linux, windows, darwin]
+    goos: [linux, darwin]  # windows returns when its support is finished (F5)
     goarch: [amd64, arm64]
     flags:
       - -trimpath
@@ -25,6 +24,13 @@ archives:
 checksum:
   name_template: SHA256SUMS
   algorithm: sha256
+
+# "update" only installs files listed in a signed checksums file.
+signs:
+  - cmd: go
+    args: ["run", "go.letkode.cl/cli-kit/cmd/relsign", "sign", "-pub", "internal/update/release.pub", "{{ .Version }}", "${artifact}", "${signature}"]
+    artifacts: checksum
+    signature: "${artifact}.sig"
 
 changelog:
   use: github

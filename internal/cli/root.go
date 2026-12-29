@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	kit "go.letkode.cl/cli-kit/update"
 	"go.letkode.cl/cli-kit/userconfig"
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/msg"
@@ -27,6 +28,9 @@ type app struct {
 	getenv func(string) string
 	out    ui.Printer
 	store  profile.Store
+
+	releases   func() (kit.Client, error) // nil: GitHub
+	executable func() (string, error)     // nil: os.Executable
 }
 
 // Execute runs the command line and returns the process exit code.
@@ -91,7 +95,8 @@ func newRootCmd(a *app) *cobra.Command {
 		newBindCmd(a), newUnbindCmd(a), newWhichCmd(a), newDefaultCmd(a), newRunCmd(a), newAutoCmd(a), newVersionCmd(a),
 		newRelinkCmd(a), newUnshareCmd(a), newEntriesCmd(a), newClaimCmd(a), newRepairCmd(a),
 		newDoctorCmd(a), newInitCmd(a), newShimCmd(a),
-		newMigrateCmd(a), newDotfilesCmd(a))
+		newMigrateCmd(a), newDotfilesCmd(a),
+		newSetupCmd(a), newUpdateCmd(a), newUninstallCmd(a))
 	return root
 }
 
