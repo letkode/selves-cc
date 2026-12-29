@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.letkode.cl/selves/internal/fsx"
+
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/repair"
 )
@@ -58,11 +60,6 @@ func (s Store) SharedItems() []string {
 	return strings.Fields(v)
 }
 
-func isLink(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&fs.ModeSymlink != 0
-}
-
 func isDir(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
@@ -95,7 +92,7 @@ func recordEntries(dir, item string) error {
 func (s Store) SyncEntries(dir string) (added, removed int, err error) {
 	for _, item := range entryItems(dir) {
 		d, base := filepath.Join(dir, item), filepath.Join(s.Claude(), item)
-		if !isDir(d) || isLink(d) {
+		if !isDir(d) || fsx.IsLink(d) {
 			continue
 		}
 		own, err := os.ReadDir(d)
@@ -125,7 +122,7 @@ func (s Store) SyncEntries(dir string) (added, removed int, err error) {
 			if strings.HasPrefix(name, ".") || slices.Contains(perAccount, item+"/"+name) || !there(src) || Exists(dst) {
 				continue
 			}
-			if err := os.Symlink(src, dst); err != nil {
+			if err := share(src, dir, item+"/"+name); err != nil {
 				return added, removed, err
 			}
 			added++
@@ -143,11 +140,13 @@ func (s Store) LinkShared(dir string) ([]Link, error) {
 		state := Missing
 		var err error
 		switch {
-		case isLink(dst):
+		case fsx.IsLink(dst) || untouchedCopy(dir, item):
 			if there(src) {
 				state = Linked
 				if err = os.Remove(dst); err == nil {
-					err = os.Symlink(src, dst)
+					if err = forgetCopy(dir, item); err == nil {
+						err = share(src, dir, item)
+					}
 				}
 			}
 		case isDir(dst) && slices.Contains(entryItems(dir), item):
@@ -161,7 +160,7 @@ func (s Store) LinkShared(dir string) ([]Link, error) {
 			}
 		case there(src):
 			state = Linked
-			err = os.Symlink(src, dst)
+			err = share(src, dir, item)
 		}
 		if err != nil {
 			return links, err
@@ -186,10 +185,8 @@ func (s Store) Entries(name, item string) (added, removed int, err error) {
 	if there(src) && !isDir(src) {
 		return 0, 0, fail("entries.not_dir_base", item)
 	}
-	if isLink(dst) {
-		a, errA := filepath.EvalSymlinks(dst)
-		b, errB := filepath.EvalSymlinks(src)
-		if errA != nil || errB != nil || a != b {
+	if fsx.IsLink(dst) {
+		if !fsx.Same(dst, src) {
 			return 0, 0, fail("entries.other_link", dst)
 		}
 		if err := os.Remove(dst); err != nil {
@@ -246,7 +243,7 @@ func (s Store) Claim(name string, specs []string) (steps []Claimed, moved int, e
 			if !match || strings.HasPrefix(n, ".") && !strings.HasPrefix(pat, ".") || !there(src) {
 				continue
 			}
-			if isLink(src) {
+			if fsx.IsLink(src) {
 				steps = append(steps, Claimed{Key: "claim.skip_link", Args: []any{src}})
 				continue
 			}
@@ -255,7 +252,7 @@ func (s Store) Claim(name string, specs []string) (steps []Claimed, moved int, e
 				continue
 			}
 			dst := filepath.Join(dir, item, n)
-			if isLink(dst) {
+			if fsx.IsLink(dst) {
 				if err := os.Remove(dst); err != nil {
 					return steps, moved, err
 				}
@@ -305,10 +302,13 @@ func (s Store) Unshare(name, item string) (int, error) {
 	dir := s.Dir(name)
 	dst := filepath.Join(dir, item)
 	raw, err := os.Readlink(dst)
+	if _, copied := copies(dir)[item]; copied && err != nil {
+		return 0, forgetCopy(dir, item) // already a file of its own
+	}
 	if err != nil {
 		return 0, fail("unshare.not_link", dst)
 	}
-	src, err := filepath.EvalSymlinks(dst)
+	src, err := fsx.Resolve(dst)
 	if err != nil {
 		return 0, fail("unshare.broken", dst)
 	}
@@ -365,12 +365,12 @@ func copyTree(src, dst string) error {
 			return os.Chtimes(to, info.ModTime(), info.ModTime())
 		}
 		switch {
-		case d.Type()&fs.ModeSymlink != 0:
+		case fsx.IsLink(path):
 			target, err := os.Readlink(path)
 			if err != nil {
 				return err
 			}
-			return os.Symlink(target, to) //nolint:gosec // copying the user's own shared item
+			return fsx.Link(target, to)
 		case d.IsDir():
 			dirs = append(dirs, keep)
 			return os.Mkdir(to, 0o700)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -73,6 +74,9 @@ func newMigrateCmd(a *app) *cobra.Command {
 func (a *app) shell() string {
 	if s := a.getenv("SHELL"); s != "" {
 		return filepath.Base(s)
+	}
+	if runtime.GOOS == "windows" {
+		return "powershell"
 	}
 	return "bash"
 }

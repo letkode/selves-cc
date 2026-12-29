@@ -115,6 +115,9 @@ func (s Store) Login(dir string) string {
 	case isFile(filepath.Join(dir, ".credentials.json")):
 		return "yes"
 	case runtime.GOOS == "darwin":
+		if s.HasKeychainItem(dir) {
+			return "yes"
+		}
 		return "keychain"
 	}
 	return "no"

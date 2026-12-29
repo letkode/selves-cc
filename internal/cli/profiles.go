@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -186,10 +187,18 @@ func (a *app) status() error {
 }
 
 func newListCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	cmd := &cobra.Command{
 		Use: "list", Aliases: []string{"ls"}, Short: msg.T("list.short"), Args: noArgs,
-		RunE: func(*cobra.Command, []string) error { return a.list() },
+		RunE: func(*cobra.Command, []string) error {
+			if asJSON {
+				return a.listJSON()
+			}
+			return a.list()
+		},
 	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, msg.T("json.flag"))
+	return cmd
 }
 
 func newStatusCmd(a *app) *cobra.Command {
@@ -237,11 +246,20 @@ func newDeleteCmd(a *app) *cobra.Command {
 				a.out.Info("%s", msg.T("delete.cancel"))
 				return nil
 			}
+			inKeychain := a.store.HasKeychainItem(dir)
 			if err := a.store.Delete(name); err != nil {
 				return err
 			}
 			a.out.OK(msg.T("delete.done"), dir)
-			return nil
+			if !inKeychain {
+				return nil
+			}
+			// Asked apart: "--yes" covers the folder only.
+			if remove, err := ui.Confirm(a.stdin, a.stdout, msg.T("delete.keychain"), false); err != nil || !remove {
+				a.out.Info(msg.T("delete.keychain_kept"), a.store.KeychainService(dir))
+				return nil
+			}
+			return a.store.DeleteKeychainItem(dir)
 		},
 	}
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, msg.T("delete.yes"))
@@ -331,4 +349,33 @@ func newDefaultCmd(a *app) *cobra.Command {
 			return nil
 		},
 	}
+}
+
+// listed is a profile in "list --json".
+type listed struct {
+	Name    string `json:"name"`
+	Path    string `json:"path"`
+	Login   string `json:"login"` // yes, no, or keychain when macOS does not tell
+	Default bool   `json:"default"`
+	Bound   bool   `json:"bound"` // the folder binding of the current directory
+}
+
+func (a *app) listJSON() error {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	bound := ""
+	if f := profile.FindBinding(cwd); f != "" {
+		bound, _ = profile.ReadValue(f)
+	}
+	def, _ := a.store.Default()
+	var out []listed
+	for _, name := range append([]string{profile.Base}, a.store.List()...) {
+		dir := a.store.Dir(name)
+		out = append(out, listed{name, dir, a.store.Login(dir), name == def, name == bound})
+	}
+	enc := json.NewEncoder(a.stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(out)
 }

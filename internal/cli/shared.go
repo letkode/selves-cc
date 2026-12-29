@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	kit "go.letkode.cl/cli-kit/doctor"
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/doctor"
 	"go.letkode.cl/selves/internal/launch"
@@ -202,7 +203,8 @@ func (a *app) fixForeignPaths(dir string) error {
 }
 
 func newDoctorCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	cmd := &cobra.Command{
 		Use: "doctor", Short: msg.T("doctor.short"), Args: noArgs,
 		RunE: func(*cobra.Command, []string) error {
 			cwd, err := os.Getwd()
@@ -213,10 +215,14 @@ func newDoctorCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			findings := doctor.Run(doctor.Env{Store: a.store, Cwd: cwd, Self: self, GOOS: runtime.GOOS})
+			if asJSON {
+				return a.doctorJSON(findings)
+			}
 			a.say("\n  %s doctor\n\n", buildinfo.Name)
 			problems := 0
 			marks := map[doctor.Level][2]string{doctor.Info: {"36", "i"}, doctor.Warn: {"33", "!"}, doctor.Error: {"31", "✘"}}
-			for _, f := range doctor.Run(doctor.Env{Store: a.store, Cwd: cwd, Self: self, GOOS: runtime.GOOS}) {
+			for _, f := range findings {
 				if f.Level != doctor.Info {
 					problems++
 				}
@@ -231,18 +237,36 @@ func newDoctorCmd(a *app) *cobra.Command {
 			return &ui.SilentExit{Code: ui.ExitWarnings}
 		},
 	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, msg.T("json.flag"))
+	return cmd
+}
+
+// doctorJSON uses the shape of the other tools: check, status and message.
+func (a *app) doctorJSON(findings []doctor.Finding) error {
+	var report kit.Report
+	status := map[doctor.Level]kit.Status{doctor.Info: kit.StatusOK, doctor.Warn: kit.StatusWarn, doctor.Error: kit.StatusError}
+	problems := false
+	for _, f := range findings {
+		problems = problems || f.Level != doctor.Info
+		report.Add(kit.Finding{Check: f.Code, Status: status[f.Level], Message: f.Message})
+	}
+	if err := report.WriteJSON(a.stdout); err != nil {
+		return err
+	}
+	if problems {
+		return &ui.SilentExit{Code: ui.ExitWarnings}
+	}
+	return nil
 }
 
 func newInitCmd(a *app) *cobra.Command {
-	const use = "init <bash|zsh> [--no-wrapper]"
+	const use = "init <bash|zsh|fish|powershell> [--no-wrapper]"
 	var noWrapper bool
 	cmd := &cobra.Command{
 		Use: use, Short: msg.T("init.short"), Args: exactly(1, use),
 		RunE: func(_ *cobra.Command, args []string) error {
 			switch args[0] {
-			case "bash", "zsh":
-			case "fish", "powershell":
-				return failure("init.full", args[0])
+			case "bash", "zsh", "fish", "powershell":
 			default:
 				return badArgs("args.usage", buildinfo.Name+" "+use)
 			}

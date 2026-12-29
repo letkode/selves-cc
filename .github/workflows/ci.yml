@@ -22,9 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is not run: hosted runners are often not acquired. The step
-        # below still checks that the code and its tests compile for it.
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,15 +33,12 @@ jobs:
         run: go build ./... && go build -o bin/ ./cmd/selves
       - name: Vet
         run: go vet ./...
-      - name: Vet for macOS
-        if: matrix.os == 'ubuntu-latest'
-        run: GOOS=darwin GOARCH=arm64 go vet ./...
       - name: Test
         run: go test -race ./...
       - name: Acceptance
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os != 'windows-latest'
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq bats
+          if [ "$RUNNER_OS" = macOS ]; then brew install -q bats-core; else sudo apt-get update -qq && sudo apt-get install -y -qq bats; fi
           make bats
       - name: Lint
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0

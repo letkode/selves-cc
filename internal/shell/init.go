@@ -11,7 +11,7 @@ import (
 
 // Options of Init.
 type Options struct {
-	Shell    string // bash or zsh
+	Shell    string // bash, zsh, fish or powershell
 	Self     string // absolute path of this program, so PATH order never matters
 	ShimDir  string // "" when the shim is not installed
 	Wrapper  bool   // define "claude"
@@ -21,17 +21,52 @@ type Options struct {
 // Init is the shell code.
 func Init(o Options) string {
 	var b strings.Builder
-	q := launch.Quote(o.Self)
 	fmt.Fprintf(&b, "# %s %s shell integration (%s)\n", buildinfo.Name, buildinfo.Version, o.Shell)
-	if o.ShimDir != "" {
-		d := launch.Quote(o.ShimDir)
-		fmt.Fprintf(&b, "case \":$PATH:\" in *:%s:*) ;; *) export PATH=%s:\"$PATH\" ;; esac\n", d, d)
+	quote, define := launch.Quote, posix
+	switch o.Shell {
+	case "fish":
+		quote, define = fishQuote, fish
+	case "powershell":
+		quote, define = psQuote, powershell
 	}
+	if o.ShimDir != "" {
+		d := quote(o.ShimDir)
+		switch o.Shell {
+		case "fish":
+			fmt.Fprintf(&b, "contains -- %s $PATH; or set -gx PATH %s $PATH\n", d, d)
+		case "powershell": // the shim is not available on Windows
+		default:
+			fmt.Fprintf(&b, "case \":$PATH:\" in *:%s:*) ;; *) export PATH=%s:\"$PATH\" ;; esac\n", d, d)
+		}
+	}
+	self := quote(o.Self)
 	if o.Wrapper {
-		fmt.Fprintf(&b, "unalias claude 2>/dev/null\nclaude() { %s auto -- \"$@\"; }\n", q)
+		define(&b, "claude", self+" auto")
 	}
 	for _, p := range o.Profiles {
-		fmt.Fprintf(&b, "unalias claude-%s 2>/dev/null\nclaude-%s() { %s run %s -- \"$@\"; }\n", p, p, q, p)
+		define(&b, "claude-"+p, self+" run "+p)
 	}
 	return b.String()
 }
+
+// Each of these defines a function that passes its arguments after "--". An
+// alias of the same name would win, so it is removed.
+func posix(b *strings.Builder, name, command string) {
+	fmt.Fprintf(b, "unalias %s 2>/dev/null\n%s() { %s -- \"$@\"; }\n", name, name, command)
+}
+
+func fish(b *strings.Builder, name, command string) {
+	// In fish an alias is a function, so defining it replaces it.
+	fmt.Fprintf(b, "function %s\n    %s -- $argv\nend\n", name, command)
+}
+
+func powershell(b *strings.Builder, name, command string) {
+	// "&" runs a quoted path; "--" is quoted or PowerShell swallows it.
+	fmt.Fprintf(b, "Remove-Item Alias:%s -ErrorAction SilentlyContinue\nfunction %s { & %s '--' @args }\n", name, name, command)
+}
+
+func fishQuote(s string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, "'", `\'`).Replace(s) + "'"
+}
+
+func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }

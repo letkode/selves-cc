@@ -40,7 +40,7 @@ Los editores abren Claude Code sin tus funciones de shell y usan `base`, salvo q
 
 ## Documentación
 
-La [guía completa](docs/es/README.md) tiene una página por comando. Linux y macOS; Windows no está terminado.
+La [guía completa](docs/es/README.md) tiene una página por comando. Linux, macOS y Windows.
 
 ## Desarrollo
 

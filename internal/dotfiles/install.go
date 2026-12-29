@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.letkode.cl/selves/internal/fsx"
+
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/profile"
 )
@@ -127,7 +129,7 @@ func (e Env) Install(d string, o InstallOptions) error {
 // installSelf copies this program to ~/.local/bin.
 func (e Env) installSelf() (string, error) {
 	dir := filepath.Join(e.Store.Home, ".local", "bin")
-	dst := filepath.Join(dir, buildinfo.Name)
+	dst := filepath.Join(dir, buildinfo.Name+exeSuffix())
 	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // a folder of executables
 		return "", err
 	}
@@ -219,9 +221,9 @@ func (e Env) installItem(dir, from, item, mode string, bare bool) error {
 		if bare || profile.Exists(dst) || !there(src) {
 			return nil
 		}
-		return os.Symlink(src, dst)
+		return fsx.Link(src, dst)
 	case "entries", "own":
-		if isLink(dst) {
+		if fsx.IsLink(dst) {
 			if err := os.Remove(dst); err != nil {
 				return err
 			}

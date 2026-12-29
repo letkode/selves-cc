@@ -8,7 +8,7 @@ builds:
     binary: selves
     env:
       - CGO_ENABLED=0
-    goos: [linux, darwin]  # windows returns when its support is finished (F5)
+    goos: [linux, windows, darwin]
     goarch: [amd64, arm64]
     flags:
       - -trimpath

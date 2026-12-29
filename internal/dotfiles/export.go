@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 
+	"go.letkode.cl/selves/internal/fsx"
+
 	"go.letkode.cl/selves/internal/buildinfo"
 	"go.letkode.cl/selves/internal/profile"
 )
@@ -35,7 +37,7 @@ func (e Env) Export(d string) error {
 	if err := os.WriteFile(filepath.Join(d, bindingsFile), nil, 0o600); err != nil {
 		return err
 	}
-	if err := copyFile(e.Self, filepath.Join(d, "bin", buildinfo.Name), 0o755); err != nil {
+	if err := copyFile(e.Self, filepath.Join(d, "bin", buildinfo.Name+exeSuffix()), 0o755); err != nil {
 		return err
 	}
 	e.Log(OK, "dotfiles.wrote", "bin/"+buildinfo.Name)
@@ -133,7 +135,7 @@ func (e Env) exportProfile(name, out string) error {
 	for _, item := range s.SharedItems() {
 		src, own := filepath.Join(dir, item), filepath.Join(out, "own", item)
 		switch {
-		case isLink(src):
+		case fsx.IsLink(src):
 			fmt.Fprintf(&modes, "%s shared\n", item)
 		case isDir(src):
 			entries, err := os.ReadDir(src)
