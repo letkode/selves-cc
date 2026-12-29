@@ -9,9 +9,6 @@ import (
 )
 
 func TestSessionsFindsAVersionedBinaryByItsArgv(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("/proc is Linux")
-	}
 	proc := t.TempDir()
 	add := func(pid, argv0, environ string) {
 		dir := filepath.Join(proc, pid)
