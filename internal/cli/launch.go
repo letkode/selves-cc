@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"runtime"
 	"time"
 
@@ -46,15 +47,13 @@ func (a *app) launch(name string, args []string) error {
 	dir := a.store.Dir(name)
 	if a.getenv(prefix+"NO_REPAIR") == "" {
 		r, err := repair.JSON(dir, time.Now())
-		if r.Corrupt != "" {
-			a.out.Warn(msg.T("repair.corrupt"), dir+string(os.PathSeparator)+".claude.json", r.Corrupt)
-			if r.Restored != "" {
-				a.out.Note(msg.T("repair.restored"), r.Restored)
-			} else {
-				a.out.Warn(msg.T("repair.no_backup"), dir+string(os.PathSeparator)+"backups")
-			}
-		}
+		a.reportRepair(dir, r)
 		if err != nil {
+			a.out.Warn("%v", err)
+		}
+	}
+	if name != profile.Base {
+		if _, _, err := a.store.SyncEntries(dir); err != nil {
 			a.out.Warn("%v", err)
 		}
 	}
@@ -72,6 +71,19 @@ func (a *app) launch(name string, args []string) error {
 		return err
 	}
 	return &ui.SilentExit{Code: code}
+}
+
+// reportRepair says what happened to a corrupt .claude.json.
+func (a *app) reportRepair(dir string, r repair.Result) {
+	if r.Corrupt == "" {
+		return
+	}
+	a.out.Warn(msg.T("repair.corrupt"), filepath.Join(dir, ".claude.json"), r.Corrupt)
+	if r.Restored != "" {
+		a.out.Note(msg.T("repair.restored"), r.Restored)
+	} else {
+		a.out.Warn(msg.T("repair.no_backup"), filepath.Join(dir, "backups"))
+	}
 }
 
 // dropSeparator removes the "--" that separates our arguments from Claude's.

@@ -6,3 +6,4 @@
 
 - Project skeleton: `version`, `help`, English and Spanish messages, CI and release build configuration.
 - Profiles and launching: `create`, `adopt`, `list`, `delete`, `bind`, `unbind`, `which`, `default`, `status`, `run`, `<name>` and `auto`, with `.claude.json` repair before starting.
+- Shared layer and diagnostics: `relink`, `unshare`, `entries`, `claim`, `repair`, `doctor` (with the new `IDE_SHIM_PATH` code for JetBrains), `init` for bash and zsh, and `shim`.

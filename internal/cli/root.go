@@ -88,7 +88,9 @@ func newRootCmd(a *app) *cobra.Command {
 	localize(root)
 	root.SetIn(a.stdin)
 	root.AddCommand(newStatusCmd(a), newCreateCmd(a), newAdoptCmd(a), newListCmd(a), newDeleteCmd(a),
-		newBindCmd(a), newUnbindCmd(a), newWhichCmd(a), newDefaultCmd(a), newRunCmd(a), newAutoCmd(a), newVersionCmd(a))
+		newBindCmd(a), newUnbindCmd(a), newWhichCmd(a), newDefaultCmd(a), newRunCmd(a), newAutoCmd(a), newVersionCmd(a),
+		newRelinkCmd(a), newUnshareCmd(a), newEntriesCmd(a), newClaimCmd(a), newRepairCmd(a),
+		newDoctorCmd(a), newInitCmd(a), newShimCmd(a))
 	return root
 }
 

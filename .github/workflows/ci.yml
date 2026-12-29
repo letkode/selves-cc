@@ -40,12 +40,12 @@ jobs:
         run: GOOS=darwin GOARCH=arm64 go vet ./...
       - name: Test
         run: go test -race ./...
-      # Phase F1 of the plan; the filter goes away when the whole suite passes.
+      # Phases F1 and F2 of the plan; the filter goes away when the whole suite passes.
       - name: Acceptance
         if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq bats
-          make bats FILTER='^T(0[1-9]|1[0-24-6]|19|20|28) '
+          make bats FILTER='^T(0[1-9]|1[0-9]|2[0-578]|3[5-9]|4[02-467]|5[2-7]) '
       - name: Lint
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:

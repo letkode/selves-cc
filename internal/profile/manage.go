@@ -3,24 +3,9 @@ package profile
 import (
 	"os"
 	"path/filepath"
-	"strings"
 
 	"go.letkode.cl/selves/internal/buildinfo"
 )
-
-// Link says what happened to a shared item.
-type Link struct {
-	Item   string
-	Linked bool // false: base does not have it yet
-}
-
-func (s Store) sharedItems() []string {
-	v := s.Getenv(buildinfo.EnvPrefix() + "SHARED")
-	if v == "" {
-		v = "CLAUDE.md skills rules agents commands"
-	}
-	return strings.Fields(v)
-}
 
 // Create makes a new profile, whose folder must not exist, and links the
 // shared layer unless bare.
@@ -32,18 +17,11 @@ func (s Store) Create(name string, bare bool) ([]Link, error) {
 	if err := writeMarker(dir, name, bare); err != nil || bare {
 		return nil, err
 	}
-	var links []Link
-	for _, item := range s.sharedItems() {
-		src := filepath.Join(s.Claude(), item)
-		l := Link{Item: item, Linked: Exists(src)}
-		if l.Linked {
-			if err := os.Symlink(src, filepath.Join(dir, item)); err != nil {
-				return links, err
-			}
-		}
-		links = append(links, l)
+	links, err := s.LinkShared(dir)
+	if err == nil {
+		_, _, err = s.SyncEntries(dir) // fills the per-entry items
 	}
-	return links, nil
+	return links, err
 }
 
 // Adopt turns an existing folder into a profile.

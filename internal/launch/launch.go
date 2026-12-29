@@ -40,7 +40,7 @@ func Binary(override, path, self string) (string, error) {
 		}
 		for _, name := range claudeNames {
 			c := filepath.Join(dir, name)
-			if executable(c) && !isShim(c) && !sameFile(c, self) {
+			if executable(c) && !IsShim(c) && !sameFile(c, self) {
 				return c, nil
 			}
 		}
@@ -54,8 +54,8 @@ func sameFile(a, b string) bool {
 	return errA == nil && errB == nil && os.SameFile(ia, ib)
 }
 
-// isShim looks for the mark in the first three lines.
-func isShim(path string) bool {
+// IsShim looks for the mark in the first three lines.
+func IsShim(path string) bool {
 	f, err := os.Open(path) //nolint:gosec // a candidate in PATH
 	if err != nil {
 		return false

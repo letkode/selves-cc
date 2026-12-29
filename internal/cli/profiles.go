@@ -104,13 +104,7 @@ func newCreateCmd(a *app) *cobra.Command {
 				return err
 			}
 			a.say("\n  "+msg.T("create.title")+"\n", name)
-			for _, l := range links {
-				if l.Linked {
-					a.say("    → %s\n", l.Item)
-				} else {
-					a.say("    ~ %s %s\n", l.Item, msg.T("create.missing"))
-				}
-			}
+			a.printLinks(links)
 			if bare {
 				a.say("    %s\n", msg.T("create.nothing"))
 			}
