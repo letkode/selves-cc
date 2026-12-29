@@ -15,6 +15,8 @@ import (
 	"go.letkode.cl/selves/internal/ui"
 )
 
+func msgf(key string, args ...any) string { return fmt.Sprintf(msg.T(key), args...) }
+
 // failure is an error with exit code 1; badArgs one with exit code 2.
 func failure(key string, args ...any) error {
 	return &ui.UserError{Msg: fmt.Sprintf(msg.T(key), args...)}

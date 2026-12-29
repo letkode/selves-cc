@@ -24,7 +24,7 @@ lint:
 vuln:
 	govulncheck ./...
 
-# FILTER narrows the suite to the tests of the phases already done.
+# FILTER narrows the suite to some tests.
 bats: build
 	SELVES_BIN="$(CURDIR)/bin/$(NAME)" bats --filter-tags core $(if $(FILTER),--filter '$(FILTER)') tests/
 

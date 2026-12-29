@@ -11,11 +11,25 @@ import (
 // base is the folder used by those without CLAUDE_CONFIG_DIR. Linux only
 // (SPEC 9): elsewhere /proc does not exist and it is 0.
 func Sessions(proc, configDir, base string) int {
+	n := 0
+	for _, cfg := range configDirs(proc, base) {
+		if filepath.Clean(cfg) == filepath.Clean(configDir) {
+			n++
+		}
+	}
+	return n
+}
+
+// Running reports whether this user has any Claude Code process (Linux only).
+func Running(proc string) bool { return len(configDirs(proc, "")) > 0 }
+
+// configDirs is the configuration folder of each Claude Code process.
+func configDirs(proc, base string) []string {
 	dirs, err := filepath.Glob(filepath.Join(proc, "[0-9]*"))
 	if err != nil {
-		return 0
+		return nil
 	}
-	n := 0
+	var found []string
 	for _, p := range dirs {
 		if p == filepath.Join(proc, strconv.Itoa(os.Getpid())) {
 			continue
@@ -38,9 +52,7 @@ func Sessions(proc, configDir, base string) int {
 				cfg = v
 			}
 		}
-		if filepath.Clean(cfg) == filepath.Clean(configDir) {
-			n++
-		}
+		found = append(found, cfg)
 	}
-	return n
+	return found
 }
