@@ -252,10 +252,10 @@ func (r *report) ide(shimDir string) {
 	if r.env.GOOS != "linux" || !there(filepath.Join(home, ".cache", "JetBrains")) {
 		return
 	}
-	rel := strings.TrimPrefix(shimDir, home)
+	rel := filepath.ToSlash(strings.TrimPrefix(shimDir, home))
 	for _, name := range []string{".profile", ".bash_profile", ".zprofile", ".zshenv"} {
 		for _, line := range lines(filepath.Join(home, name)) {
-			if !strings.HasPrefix(strings.TrimSpace(line), "#") && strings.Contains(line, rel) {
+			if !strings.HasPrefix(strings.TrimSpace(line), "#") && strings.Contains(filepath.ToSlash(line), rel) {
 				return
 			}
 		}
