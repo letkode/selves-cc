@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
 - Windows: junctions for shared folders (copies for files without Developer Mode, with the `COPY_DRIFT` check), session detection, the `WIN_USER_ENV` check and release binaries.
